@@ -27,8 +27,8 @@ class CleaningSession(Session):
         self.status = "NOT_STARTED"
         self.start_t = None
         self.end_t = None
-        self.cleaned_count = 0
         self.actions_count = 0
+        self.cleaned_list = []
 
     def setup_logger(self, c: LogConfig):
         pass
@@ -70,19 +70,19 @@ class CleaningSession(Session):
         # initialize environment
         obs = self.env.reset(self.start_xy)
         r = self.agent.act(obs)
-        self.handle_response(r)
+        self.handle_response(obs.xy, r)
 
         # action-perception loop
         for action in self.plan:
             for _ in range(action.reps):
                 obs = self.env.step(action.ID)
                 r = self.agent.act(obs)
-            self.handle_response(r)
+                self.handle_response(obs.xy, r)
 
-    def handle_response(self, response: bool) -> None:
+    def handle_response(self, current_xy: tuple[int, int], response: bool) -> None:
         self.actions_count += 1
         if response:
-            self.cleaned_count += 1
+            self.cleaned_list.append(current_xy)
 
     def get_report(self) -> dict:
         """Constructs the report required by the API and DB."""
@@ -90,8 +90,9 @@ class CleaningSession(Session):
             "status": self.status,
             "start_time": self.start_t,
             "duration": self.end_t - self.start_t,
+            "cleaned_list": self.cleaned_list,
             "actions_count": self.actions_count,
-            "cleaned_count": self.cleaned_count,
+            "cleaned_count": len(self.cleaned_list),
         }
 
 
