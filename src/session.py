@@ -1,6 +1,12 @@
 from abc import ABC, abstractmethod
+from time import time
 from src.core import Agent, Env
 from src.utils.config import SessionConfig, LogConfig
+from src.utils.log import CollisionError
+
+import logging
+
+logger = logging.getLogger('session')
 
 class Session(ABC):
 
@@ -18,7 +24,11 @@ class Session(ABC):
 class CleaningSession(Session):
 
     def __init__(self):
-        pass
+        self.status = "NOT_STARTED"
+        self.start_t = None
+        self.end_t = None
+        self.cleaned_count = 0
+        self.actions_count = 0
 
     def setup_logger(self, c: LogConfig):
         pass
@@ -34,20 +44,53 @@ class CleaningSession(Session):
         self.setup_logger(c.log_config)
 
     def run(self): 
+        logger.debug('-------- Session started --------')
+        self.status = "RUNNING"
+        self.start_t = time()
+
+        try: 
+            self.action_perception_loop()
+            self.end_t = time()
+
+        except Exception as e:
+            self.end_t = time()
+            self.status = "ERROR"
+            logger.exception(f' --------Session ended with error: -------- \n {e}')
+            return self.status
+
+        self.status = "COMPLETED"
+        logger.debug('-------- Session completed successfully --------')
+        return self.status
+
+    def action_perception_loop(self):
+        """Implements the action-perception loop."""
 
         # initialize environment
         obs = self.env.reset(self.start_xy)
-        self.agent.act(obs)
+        r = self.agent.act(obs)
+        self.handle_response(r)
 
         # action-perception loop
         for action in self.plan:
             for _ in range(action.reps):
-
                 obs = self.env.step(action.ID)
-                self.agent.act(obs)
+                r = self.agent.act(obs)
+            self.handle_response(r)
 
+    def handle_response(self, response: bool) -> None:
+        self.actions_count += 1
+        if response:
+            self.cleaned_count += 1
 
-
+    def get_report(self) -> dict:
+        """Constructs the report required by the API and DB."""
+        return {
+            "status": self.status,
+            "start_time": self.start_t,
+            "duration": self.end_t - self.start_t,
+            "actions_count": self.actions_count,
+            "cleaned_count": self.cleaned_count,
+        }
 
 
     
