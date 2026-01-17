@@ -44,9 +44,6 @@ class Action:
 class Agent(ABC):
     """ Definition of the agent"""
 
-    def __init__(self):
-        self.counter = 0
-
     def collision(self, obs: Obs) -> bool:
         """Check for collision"""
         return not obs.is_free
@@ -59,7 +56,6 @@ class Agent(ABC):
 
 class Env(ABC):
     """ Definition of the environment"""
-
 
     @property
     def action_space(self) -> set[str]:
