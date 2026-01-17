@@ -9,11 +9,6 @@ logger = logging.getLogger('agent')
 class BasicAgent(Agent):
     """A basic agent that always cleans the current tile."""
 
-    def __init__(self):
-        super().__init__()
-        self.action_count = 0
-        self.cleaned_count = 0
-
     def act(self, obs: Obs) -> bool:    
         """
         Execute an action based on the observation.
@@ -30,8 +25,7 @@ class BasicAgent(Agent):
         bool
             True if the tile was cleaned, False otherwise.
         """
-        self.action_count += 1
-        
+
         # Moved to (x,y)
         logger.debug(f'Moved to tile {obs.xy}')
         
@@ -42,7 +36,6 @@ class BasicAgent(Agent):
             raise CollisionError(m)
         
         # Otherwise, clean
-        self.cleaned_count += 1
         logger.debug(f"Tile {obs.xy} cleaned.")
         return True
 
@@ -53,8 +46,6 @@ class PremiumAgent(Agent):
     def __init__(self):
         super().__init__()
         random.seed(42)  # For reproducibility
-        self.action_count = 0
-        self.cleaned_count = 0
 
     def is_clean(self, obs: Obs) -> bool:
         """Simulate checking if the tile is already clean."""
@@ -76,7 +67,6 @@ class PremiumAgent(Agent):
         bool
             True if the tile was cleaned, False otherwise.
         """
-        self.action_count += 1
 
         # Moved to (x,y)
         logger.debug(f'Moved to tile {obs.xy}')
@@ -94,6 +84,5 @@ class PremiumAgent(Agent):
             return False
 
         #Otherwise, clean
-        self.cleaned_count += 1
         logger.debug(f"Tile {obs.xy} cleaned.")
         return True
