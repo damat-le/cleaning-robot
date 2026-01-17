@@ -55,11 +55,13 @@ class CleaningSession(Session):
         except Exception as e:
             self.end_t = time()
             self.status = "ERROR"
-            logger.exception(f' --------Session ended with error: -------- \n {e}')
+            m = f' --------Session ended with error: -------- \n {e}'
+            logger.exception(m)
             return self.status
 
         self.status = "COMPLETED"
-        logger.debug('-------- Session completed successfully --------')
+        m = '-------- Session completed successfully --------'
+        logger.debug(m)
         return self.status
 
     def action_perception_loop(self):
