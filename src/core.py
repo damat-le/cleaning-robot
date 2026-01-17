@@ -47,12 +47,12 @@ class Agent(ABC):
     def __init__(self):
         self.counter = 0
 
-    def collision(self, obs: Obs):
+    def collision(self, obs: Obs) -> bool:
         """Check for collision"""
         return not obs.is_free
 
     @abstractmethod
-    def act(self, obs: Obs) -> int:
+    def act(self, obs: Obs) -> bool:
         """Execute an action based on the observation."""
         pass
 
