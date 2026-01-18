@@ -37,7 +37,7 @@ class Action:
     ID: str
     reps: int = 1
 
-    def __post__init__(self):
+    def __post_init__(self):
         assert self.reps > 0, "Action repetitions must be > 0."
 
 
