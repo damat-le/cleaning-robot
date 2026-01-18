@@ -1,0 +1,11 @@
+{
+    "db" : {
+        "path": "data/persistence/sessions.db"
+    },
+    
+    "logger": {
+        "path2file": "logs/app.log",
+        "level": "DEBUG",
+        "format": "[%(asctime)s][%(levelname)s][%(name)s] %(message)s"
+    }
+}
