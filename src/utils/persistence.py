@@ -53,16 +53,16 @@ class SessionRepository:
 
         logger.debug('Session report saved to database.')
 
-    def get_history_csv(self) -> str:
-        """Returns all sessions as a CSV string for the history endpoint."""
+    def get_history_stream(self) -> StringIO:
+        """Returns a StringIO stream for the CSV writer."""
         output = StringIO()
         writer = csv.writer(output)
         
         with sqlite3.connect(self.path2db) as conn:
             cursor = conn.execute("SELECT * FROM sessions")
-            # Write header
-            writer.writerow([column[0] for column in cursor.description])
-            # Write data
+            headers = [description[0] for description in cursor.description]
+            writer.writerow(headers)
             writer.writerows(cursor.fetchall())
             
-        return output.getvalue()
+        output.seek(0) # Rewind the stream
+        return output
