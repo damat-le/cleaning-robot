@@ -48,7 +48,8 @@ class Action:
     reps: int = 1
 
     def __post_init__(self):
-        assert self.reps > 0, "Action repetitions must be > 0."
+        if self.reps <= 0:
+            raise ValueError("Action repetitions must be > 0.")
 
 
 class Agent(ABC):
