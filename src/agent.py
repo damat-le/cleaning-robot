@@ -32,7 +32,6 @@ class BasicAgent(Agent):
         # Check if collision
         if self.collision(obs):
             m = 'Collision detected! Robot broken.'
-            logger.exception(m)
             raise CollisionError(m)
         
         # Otherwise, clean
@@ -74,7 +73,6 @@ class PremiumAgent(Agent):
         # Check if collision
         if self.collision(obs):
             m = 'Collision detected! Robot broken.'
-            logger.exception(m)
             raise CollisionError(m)
         
         # Check if clean

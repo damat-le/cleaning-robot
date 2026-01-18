@@ -55,12 +55,12 @@ class CleaningSession(Session):
         except Exception as e:
             self.end_t = time()
             self.status = "ERROR"
-            m = f' --------Session ended with error: -------- \n {e}'
-            logger.exception(m)
+            m = f' -------- Session ended, status: {self.status} -------- \n {e}'
+            logger.error(m)
             return self.status
 
         self.status = "COMPLETED"
-        m = '-------- Session completed successfully --------'
+        m = f'-------- Session ended, status: {self.status} --------'
         logger.debug(m)
         return self.status
 
