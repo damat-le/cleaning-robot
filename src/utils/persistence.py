@@ -4,6 +4,7 @@ import logging
 from io import StringIO
 from pathlib import Path
 from datetime import datetime
+from src.session import SessionRecord
 
 logger = logging.getLogger('db')
 
@@ -34,26 +35,20 @@ class SessionRepository:
 
         logger.debug(f'Connected to database at {self.path2db}')
 
-    def save_session(self, report: dict):
+    def save_session(self, report: SessionRecord):
         """Saves the report returned by CleaningSession.get_report()."""
         query = """
             INSERT INTO sessions (status, start_time, duration, num_actions, num_cleaned_tiles)
             VALUES (?, ?, ?, ?, ?)
         """
 
-        # convert start_time to datetime timestamp
-        report['start_time'] = datetime.fromtimestamp(report['start_time']).strftime("%Y-%m-%d %H:%M:%S")
-
-        # round duration to 4 decimal places
-        report['duration'] = round(report['duration'], 4)
-
         with sqlite3.connect(self.path2db) as conn:
             conn.execute(query, (
-                report['status'],
-                report['start_time'],
-                report['duration'],
-                report['actions_count'],
-                report['cleaned_count'],
+                report.status,
+                report.start_time,
+                report.duration,
+                report.actions_count,
+                report.cleaned_count,
             ))
 
         logger.debug('Session report saved to database.')
