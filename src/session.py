@@ -3,8 +3,7 @@ from time import time
 from enum import Enum
 from datetime import datetime
 from dataclasses import dataclass
-from src.utils.config import SessionConfig, LogConfig
-from src.utils.log import setup_logger
+from src.core import Env, Agent, Action
 
 logger = logging.getLogger('session')
 
@@ -24,24 +23,25 @@ class CollisionError(SessionError):
 
 class CleaningSession:
 
-    def __init__(self):
+    def __init__(
+            self, 
+            env: Env, 
+            agent: Agent, 
+            plan: list[Action], 
+            start_xy: tuple[int, int]
+        ):
+
+        self.env = env
+        self.agent = agent
+        self.plan = plan
+        self.start_xy = start_xy
+
+        # Internal variables
         self.status = SessionStatus.NOT_STARTED
         self.start_t = None
         self.end_t = None
         self.actions_count = 0
         self.cleaned_list = []
-
-    def setup(self, c: SessionConfig) -> None:
-        #NOTE: consider moving this to __init__ (dependency injection pattern)
-        #NOTE: consider moving logging setup outside of this class
-
-        # setup variables
-        self.env = c.env
-        self.agent = c.agent
-        self.plan = c.plan
-        self.start_xy = c.start_xy
-
-        setup_logger(c.log_config)
 
     def run(self) -> SessionStatus: 
         logger.debug('-------- Session started --------')

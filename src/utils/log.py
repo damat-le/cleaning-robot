@@ -1,10 +1,10 @@
 import sys
 import logging
 from pathlib import Path
-from src.utils.config import LogConfig
+from src.utils.config import LoggerConfig
 
 
-def setup_logger(c: LogConfig):
+def setup_logger(c: LoggerConfig):
     """
     Configures the logging system.
     """
