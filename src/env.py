@@ -110,10 +110,10 @@ class GridEnv(Env):
             raise ValueError(f"Action {action} not in action space. Available actions: {self.action_space}.")
     
     def sanity_checks(self) -> None:
-        if not self.is_free(*self.start_xy):
-            raise ValueError(f"Start position {self.start_xy} overlaps with an obstacle.")
         if not self.is_in_bounds(*self.start_xy):
             raise ValueError(f"Start position {self.start_xy} is out of bounds.")
+        if not self.is_free(*self.start_xy):
+            raise ValueError(f"Start position {self.start_xy} overlaps with an obstacle.")
 
     def is_free(self, row: int, col: int) -> bool:
         """
