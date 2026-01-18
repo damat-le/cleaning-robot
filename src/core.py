@@ -3,6 +3,16 @@ from dataclasses import dataclass
 from abc import ABC, abstractmethod
 
 
+class SessionError(Exception):
+    """Custom exception for session-related errors."""
+    pass
+
+
+class CollisionError(SessionError):
+    """Raised when the agent tries to move on a non-walkable tile (obstacle or out of bounds)."""
+    pass
+
+
 @dataclass(frozen=True)
 class Obs: 
     """

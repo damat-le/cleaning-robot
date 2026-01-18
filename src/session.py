@@ -3,9 +3,10 @@ from time import time
 from enum import Enum
 from datetime import datetime
 from dataclasses import dataclass
-from src.core import Env, Agent, Action
+from src.core import Env, Agent, Action, CollisionError
 
 logger = logging.getLogger('session')
+
 
 class SessionStatus(Enum):
     NOT_STARTED = "NOT_STARTED"
@@ -13,13 +14,6 @@ class SessionStatus(Enum):
     COMPLETED = "COMPLETED"
     ERROR = "ERROR"
 
-class SessionError(Exception):
-    """Custom exception for session-related errors."""
-    pass
-
-class CollisionError(SessionError):
-    """Raised when the agent tries to move on a non-walkable tile (obstacle or out of bounds)."""
-    pass
 
 class CleaningSession:
 
@@ -55,19 +49,19 @@ class CleaningSession:
         except CollisionError as e:
             self.end_t = time()
             self.status = SessionStatus.ERROR
-            logger.error(f' -------- Session ended, status: {self.status} -------- ')
+            logger.error(f' -------- Session ended, status: {self.status.value} -------- ')
             logger.error(f'CollisionError: {e}')
             return self.status
         
         except Exception as e:
             self.end_t = time()
             self.status = SessionStatus.ERROR
-            logger.error(f' -------- Session ended, status: {self.status} -------- ')
+            logger.error(f' -------- Session ended, status: {self.status.value} -------- ')
             logger.error(f'SystemFailure: {e}')
             return self.status
 
         self.status = SessionStatus.COMPLETED
-        m = f'-------- Session ended, status: {self.status} --------'
+        m = f'-------- Session ended, status: {self.status.value} --------'
         logger.debug(m)
         return self.status
 
