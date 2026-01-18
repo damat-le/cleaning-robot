@@ -94,7 +94,7 @@ class CleaningSession:
     def get_report(self) -> dict:
         """Constructs the report required by the API and DB."""
         return SessionRecord(
-            status=self.status,
+            status=self.status.value,
             start_time=self.start_t,
             duration=self.end_t - self.start_t,
             cleaned_list=self.cleaned_list,
