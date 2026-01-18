@@ -1,27 +1,12 @@
-from abc import ABC, abstractmethod
-from time import time
-from src.core import Agent, Env
-from src.utils.config import SessionConfig, LogConfig
-from src.utils.log import CollisionError
-
 import logging
+from time import time
+from src.utils.config import SessionConfig, LogConfig
+from src.utils.log import setup_logger
 
 logger = logging.getLogger('session')
 
-class Session(ABC):
 
-    @abstractmethod
-    def setup(self, config: SessionConfig):
-        """Setup Session"""
-        pass
-
-    @abstractmethod
-    def run(self):
-        """Run session"""
-        pass
-
-
-class CleaningSession(Session):
+class CleaningSession:
 
     def __init__(self):
         self.status = "NOT_STARTED"
@@ -30,18 +15,17 @@ class CleaningSession(Session):
         self.actions_count = 0
         self.cleaned_list = []
 
-    def setup_logger(self, c: LogConfig):
-        pass
-
     def setup(self, c: SessionConfig) -> None:
+        #NOTE: consider moving this to __init__ (dependency injection pattern)
+        #NOTE: consider moving logging setup outside of this class
+
         # setup variables
         self.env = c.env
         self.agent = c.agent
         self.plan = c.plan
         self.start_xy = c.start_xy
 
-        # setup logger
-        self.setup_logger(c.log_config)
+        setup_logger(c.log_config)
 
     def run(self): 
         logger.debug('-------- Session started --------')
@@ -94,6 +78,3 @@ class CleaningSession(Session):
             "actions_count": self.actions_count,
             "cleaned_count": len(self.cleaned_list),
         }
-
-
-    
