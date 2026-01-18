@@ -14,5 +14,6 @@ class SessionConfig:
 
 @dataclass
 class LogConfig:
-    log_dir: str
-    log_level: str  # options: "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+    path2file: str
+    level: str
+    format: str
