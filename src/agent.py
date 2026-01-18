@@ -1,7 +1,7 @@
 import random
 import logging
 from src.core import Obs, Agent
-from src.utils.log import CollisionError
+from src.session import CollisionError
 
 logger = logging.getLogger('agent')
 

@@ -3,9 +3,6 @@ import logging
 from pathlib import Path
 from src.utils.config import LogConfig
 
-class CollisionError(Exception):
-    """Raised when the agent tries to move on a non-walkable tile (obstacle or out of bounds)."""
-    pass
 
 def setup_logger(c: LogConfig):
     """

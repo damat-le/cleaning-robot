@@ -1,5 +1,6 @@
 import logging
 from time import time
+from enum import Enum
 from datetime import datetime
 from dataclasses import dataclass
 from src.utils.config import SessionConfig, LogConfig
@@ -7,11 +8,24 @@ from src.utils.log import setup_logger
 
 logger = logging.getLogger('session')
 
+class SessionStatus(Enum):
+    NOT_STARTED = "NOT_STARTED"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    ERROR = "ERROR"
+
+class SessionError(Exception):
+    """Custom exception for session-related errors."""
+    pass
+
+class CollisionError(SessionError):
+    """Raised when the agent tries to move on a non-walkable tile (obstacle or out of bounds)."""
+    pass
 
 class CleaningSession:
 
     def __init__(self):
-        self.status = "NOT_STARTED"
+        self.status = SessionStatus.NOT_STARTED
         self.start_t = None
         self.end_t = None
         self.actions_count = 0
@@ -29,23 +43,30 @@ class CleaningSession:
 
         setup_logger(c.log_config)
 
-    def run(self): 
+    def run(self) -> SessionStatus: 
         logger.debug('-------- Session started --------')
-        self.status = "RUNNING"
+        self.status = SessionStatus.RUNNING
         self.start_t = time()
 
         try: 
             self.action_perception_loop()
             self.end_t = time()
 
+        except CollisionError as e:
+            self.end_t = time()
+            self.status = SessionStatus.ERROR
+            logger.error(f' -------- Session ended, status: {self.status} -------- ')
+            logger.error(f'CollisionError: {e}')
+            return self.status
+        
         except Exception as e:
             self.end_t = time()
-            self.status = "ERROR"
-            m = f' -------- Session ended, status: {self.status} -------- \n {e}'
-            logger.error(m)
+            self.status = SessionStatus.ERROR
+            logger.error(f' -------- Session ended, status: {self.status} -------- ')
+            logger.error(f'SystemFailure: {e}')
             return self.status
 
-        self.status = "COMPLETED"
+        self.status = SessionStatus.COMPLETED
         m = f'-------- Session ended, status: {self.status} --------'
         logger.debug(m)
         return self.status
