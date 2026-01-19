@@ -8,6 +8,11 @@ from src.session import SessionRecord
 logger = logging.getLogger(__name__)
 
 class SessionRepository:
+    """
+    Class to handle persistence of session reports using SQLite.
+
+    NOTE: the connection use a timeout of 30 seconds to avoid "database is locked" errors that may occur when multiple users access the DB simultaneously.
+    """
 
     def __init__(self, path2db: str):
         self.path2db = Path(path2db)
@@ -20,7 +25,7 @@ class SessionRepository:
         self.path2db.parent.mkdir(parents=True, exist_ok=True)
         
         # Create the sessions table
-        with sqlite3.connect(self.path2db) as conn:
+        with sqlite3.connect(self.path2db, timeout=30) as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS sessions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,7 +46,7 @@ class SessionRepository:
             VALUES (?, ?, ?, ?, ?)
         """
 
-        with sqlite3.connect(self.path2db) as conn:
+        with sqlite3.connect(self.path2db, timeout=30) as conn:
             conn.execute(query, (
                 report.status,
                 report.start_time,
@@ -57,7 +62,7 @@ class SessionRepository:
         output = StringIO()
         writer = csv.writer(output)
         
-        with sqlite3.connect(self.path2db) as conn:
+        with sqlite3.connect(self.path2db, timeout=30) as conn:
             cursor = conn.execute("SELECT * FROM sessions")
             headers = [description[0] for description in cursor.description]
             writer.writerow(headers)
