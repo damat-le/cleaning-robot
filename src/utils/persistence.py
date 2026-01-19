@@ -3,7 +3,6 @@ import sqlite3
 import logging
 from io import StringIO
 from pathlib import Path
-from datetime import datetime
 from src.session import SessionRecord
 
 logger = logging.getLogger('db')
