@@ -55,6 +55,10 @@ class CleanResponse(BaseModel):
     """
     The report generated after a cleaning session execution.
     """
+    session_id: str = Field(
+        ..., 
+        description="Unique identifier for the cleaning session."
+    )
     status: Literal["COMPLETED", "ERROR"] = Field(
         ..., 
         description="Final status of the session. 'ERROR' implies a collision or system failure."

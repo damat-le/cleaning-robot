@@ -1,3 +1,4 @@
+import uuid
 import logging
 from time import time
 from enum import Enum
@@ -31,6 +32,7 @@ class CleaningSession:
         self.start_xy = start_xy
 
         # Internal variables
+        self.session_id = str(uuid.uuid4())
         self.status = SessionStatus.NOT_STARTED
         self.start_t = None
         self.end_t = None
@@ -88,6 +90,7 @@ class CleaningSession:
     def get_report(self) -> dict:
         """Constructs the report required by the API and DB."""
         return SessionRecord(
+            session_id=self.session_id,
             status=self.status.value,
             start_time=self.start_t,
             duration=self.end_t - self.start_t,
@@ -99,6 +102,7 @@ class CleaningSession:
 
 @dataclass
 class SessionRecord:
+    session_id: str
     status: str
     start_time: float
     duration: float

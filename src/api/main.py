@@ -192,6 +192,7 @@ def clean(
     state.db.save_session(report)
 
     return CleanResponse(
+        session_id=report.session_id,
         status=report.status,
         cleaned_tiles=report.cleaned_list,
     )
@@ -216,7 +217,8 @@ def history(db: SessionRepository = Depends(get_db)):
     Streams the full database of cleaning sessions as a CSV file download.
     
     **Columns included:**
-    - `id`: session ID 
+    - `id`: internal DB ID
+    - `session_id`: session ID 
     - `status`: session final status
     - `start_time`: timestamp when session started
     - `duration`: total session duration in seconds

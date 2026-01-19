@@ -29,6 +29,7 @@ class SessionRepository:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS sessions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id TEXT UNIQUE NOT NULL,
                     status TEXT,
                     start_time TEXT,
                     duration REAL,
@@ -42,12 +43,13 @@ class SessionRepository:
     def save_session(self, report: SessionRecord):
         """Saves the report returned by CleaningSession.get_report()."""
         query = """
-            INSERT INTO sessions (status, start_time, duration, num_actions, num_cleaned_tiles)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO sessions (session_id, status, start_time, duration, num_actions, num_cleaned_tiles)
+            VALUES (?, ?, ?, ?, ?, ?)
         """
 
         with sqlite3.connect(self.path2db, timeout=30) as conn:
             conn.execute(query, (
+                report.session_id,
                 report.status,
                 report.start_time,
                 report.duration,
