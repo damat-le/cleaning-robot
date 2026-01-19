@@ -41,11 +41,11 @@ class CleanRequest(BaseModel):
     )
     model_config = ConfigDict(json_schema_extra={
         "example": {
-            "start_rc": [0, 0],
+            "start_pos": [0, 3],
             "robot_type": "basic",
             "plan": [
-                {"direction": "E", "steps": 2},
-                {"direction": "S", "steps": 1}
+                {"direction": "S", "steps": 3},
+                {"direction": "W", "steps": 1}
             ]
         }
     })

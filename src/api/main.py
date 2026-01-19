@@ -1,40 +1,63 @@
 import logging
 from pathlib import Path
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 
 from src.core import Action
 from src.env import GridEnv
 from src.agent import BasicAgent, PremiumAgent
-from src.session import CleaningSession, CollisionError
+from src.session import CleaningSession
 from src.utils.log import setup_logger
 from src.utils.map import JsonMapParser, TxtMapParser
 from src.utils.config import AppConfig
 from src.utils.persistence import SessionRepository
 from src.api.app_state import AppState
+from src.api.dependencies import get_app_state, get_db
 from src.api.schemas import CleanRequest, CleanResponse
 
-CONFIG_PATH = "configs/app.json"
+#------------------------------------------------
+# App Initialization
+#------------------------------------------------
+logger = logging.getLogger(__name__)
 
-# Setup application configuration
-config = AppConfig.from_json(CONFIG_PATH)
-setup_logger(config.logger)
-logger = logging.getLogger("api.main")
+# Define the Lifespan Context Manager
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup Logic 
 
-logger.debug("Initializing application...")
+    # Load configuration and initialize resources 
+    CONFIG_PATH = "configs/app.json"
+    config = AppConfig.from_json(CONFIG_PATH)
+    
+    # Setup logging
+    setup_logger(config.logger)
 
-# Initialize global application state
-state = AppState()
-state.db = SessionRepository(config.db.path)
+    # Attach resources to app.state so dependencies can access them 
+    logger.debug("Initializing application...")
+    app.state.app_state = AppState(
+        current_map=None,
+        db=SessionRepository(config.db.path),
+    )
+    logger.debug("Initialization done.")
+
+    yield 
+
+    # Shutdown Logic
+    pass
 
 # Initialize FastAPI app
 app = FastAPI(
     title="ArtiCleaning Robot API",
     description="REST API to control ArtiCleaning household robots",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
-logger.debug("Initialization done.")
+
+#------------------------------------------------
+# set-map endpoint
+#------------------------------------------------
 
 @app.post(
     "/set-map",
@@ -46,7 +69,10 @@ logger.debug("Initialization done.")
         500: {"description": "Server error processing the file."}
     }
 )
-def set_map(file: UploadFile = File(...)):
+def set_map(
+    file: UploadFile = File(...),
+    state: AppState = Depends(get_app_state)
+    ):
     """
     Uploads and parses an input file to set the current environment map.
 
@@ -109,6 +135,9 @@ def set_map(file: UploadFile = File(...)):
     }
 
 
+#------------------------------------------------
+# clean endpoint
+#------------------------------------------------
 @app.post(
     "/clean",
     response_model=CleanResponse,
@@ -119,7 +148,10 @@ def set_map(file: UploadFile = File(...)):
         422: {"description": "Validation error in request body."}
     }
 )
-def clean(req: CleanRequest):
+def clean(
+    req: CleanRequest,
+    state: AppState = Depends(get_app_state)
+    ):
     """
     Execute a cleaning session.
 
@@ -165,6 +197,9 @@ def clean(req: CleanRequest):
     )
 
 
+#------------------------------------------------
+# history endpoint
+#------------------------------------------------
 @app.get(
     "/history",
     summary="Download Session History",
@@ -176,7 +211,7 @@ def clean(req: CleanRequest):
         }
     }
 )
-def history():
+def history(db: SessionRepository = Depends(get_db)):
     """
     Streams the full database of cleaning sessions as a CSV file download.
     
@@ -188,7 +223,7 @@ def history():
     - `num_actions`: number of movement instructions executed during the session
     - `num_cleaned_tiles`: total number of tiles cleaned during the session
     """
-    csv_stream = state.db.get_history_stream()
+    csv_stream = db.get_history_stream()
 
     logger.debug("Session history CSV generated.")
     
