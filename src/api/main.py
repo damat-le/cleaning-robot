@@ -1,3 +1,4 @@
+import uuid
 import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -14,7 +15,7 @@ from src.utils.config import AppConfig
 from src.utils.persistence import SessionRepository
 from src.api.app_state import AppState
 from src.api.dependencies import get_app_state, get_db
-from src.api.schemas import CleanRequest, CleanResponse
+from src.api.schemas import CleanRequest, CleanResponse, SetMapResponse
 
 #------------------------------------------------
 # App Initialization
@@ -36,7 +37,6 @@ async def lifespan(app: FastAPI):
     # Attach resources to app.state so dependencies can access them 
     logger.debug("Initializing application...")
     app.state.app_state = AppState(
-        current_map=None,
         db=SessionRepository(config.db.path),
     )
     logger.debug("Initialization done.")
@@ -61,6 +61,7 @@ app = FastAPI(
 
 @app.post(
     "/set-map",
+    response_model=SetMapResponse,
     summary="Upload Environment Map",
     response_description="Confirmation of map loaded.",
     status_code=200,
@@ -72,9 +73,12 @@ app = FastAPI(
 def set_map(
     file: UploadFile = File(...),
     state: AppState = Depends(get_app_state)
-    ):
+    ) -> SetMapResponse:
     """
     Uploads and parses an input file to set the current environment map.
+
+    **Important**: 
+    A unique `map_id` is returned for each successfully uploaded map. This ID must be used in subsequent `/clean` requests to specify which map the robot must operate on. (This avoids that different users overwrite each other's maps in a multi-user scenario.)
 
     **Supported Formats:**
     - **JSON**: must contain `rows`, `cols`, and a list of `tiles`.
@@ -104,6 +108,7 @@ def set_map(
     Raises:
         HTTPException(400): If the file extension is not supported or parsing fails.
     """
+    map_id = str(uuid.uuid4())
 
     suffix = Path(file.filename).suffix.lower()
 
@@ -124,15 +129,16 @@ def set_map(
         # Catch unexpected errors
         raise HTTPException(status_code=400, detail="Failed to process map file")
 
-    state.current_map = parsed_map
+    state.maps[map_id] = parsed_map
 
     logger.debug(f"Map set from file {file.filename}.")
 
-    return {
-        "rows": parsed_map.shape[0],
-        "cols": parsed_map.shape[1],
-        "message": "Map successfully loaded",
-    }
+    return SetMapResponse(
+        map_id=map_id,
+        rows=parsed_map.shape[0],
+        cols=parsed_map.shape[1],
+        message="Map successfully loaded"
+    )
 
 
 #------------------------------------------------
@@ -161,13 +167,15 @@ def clean(
 
     Additionally, the session details are saved to a SQLite database for future reference.
     """
-    if state.current_map is None:
+    try:
+        env_map = state.maps.get(req.map_id)
+    except KeyError:
         raise HTTPException(
             status_code=400, 
-            detail="Map not set. Please upload a map via /set-map first."
+            detail=f"Map ID {req.map_id} not found. Please provide a valid map_id or upload a map via /set-map first."
         )
 
-    env = GridEnv(state.current_map)
+    env = GridEnv(env_map)
     
     if req.robot_type == "basic":
         agent = BasicAgent()
