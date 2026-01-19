@@ -12,7 +12,7 @@ from src.session import CleaningSession
 from src.utils.log import setup_logger
 from src.utils.map import JsonMapParser, TxtMapParser
 from src.utils.config import AppConfig
-from src.utils.persistence import SessionRepository
+from src.utils.persistence import SessionRepository, SessionRecord
 from src.api.app_state import AppState
 from src.api.dependencies import get_app_state, get_db
 from src.api.schemas import CleanRequest, CleanResponse, SetMapResponse
@@ -168,7 +168,7 @@ def clean(
     Additionally, the session details are saved to a SQLite database for future reference.
     """
     try:
-        env_map = state.maps.get(req.map_id)
+        env_map = state.maps[req.map_id]
     except KeyError:
         raise HTTPException(
             status_code=400, 
@@ -196,7 +196,14 @@ def clean(
 
     session.run()
 
-    report = session.get_report()
+    # Create a session record and save to DB
+    session_id = str(uuid.uuid4())
+    report = session.get_result()
+    report = SessionRecord(
+        session_id=session_id,
+        map_id=req.map_id,
+        **report
+    )
     state.db.save_session(report)
 
     return CleanResponse(
@@ -232,6 +239,7 @@ def history(db: SessionRepository = Depends(get_db)):
     - `duration`: total session duration in seconds
     - `num_actions`: number of movement instructions executed during the session
     - `num_cleaned_tiles`: total number of tiles cleaned during the session
+    - `map_id`: ID of the map used during the session
     """
     csv_stream = db.get_history_stream()
 

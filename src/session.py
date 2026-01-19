@@ -32,7 +32,6 @@ class CleaningSession:
         self.start_xy = start_xy
 
         # Internal variables
-        self.session_id = str(uuid.uuid4())
         self.status = SessionStatus.NOT_STARTED
         self.start_t = None
         self.end_t = None
@@ -87,38 +86,13 @@ class CleaningSession:
         if response:
             self.cleaned_list.append(current_xy)
 
-    def get_report(self) -> dict:
+    def get_result(self) -> dict:
         """Constructs the report required by the API and DB."""
-        return SessionRecord(
-            session_id=self.session_id,
-            status=self.status.value,
-            start_time=self.start_t,
-            duration=self.end_t - self.start_t,
-            cleaned_list=self.cleaned_list,
-            actions_count=self.actions_count,
-            cleaned_count=len(self.cleaned_list),
-        )
-
-
-@dataclass
-class SessionRecord:
-    session_id: str
-    status: str
-    start_time: float
-    duration: float
-    cleaned_list: list[tuple[int, int]]
-    actions_count: int
-    cleaned_count: int
-
-    def __post_init__(self):
-        self.start_time = self.format_start_time()
-        self.duration = self.format_duration()
-
-    def format_start_time(self) -> str:
-        """Convert start_time to datetime timestamp"""
-        return datetime.fromtimestamp(self.start_time).strftime('%Y-%m-%d %H:%M:%S')
-    
-    def format_duration(self) -> float:
-        """Round duration (s) to the 4 decimal places"""
-        return round(self.duration, 4)
-    
+        return {
+            "status": self.status.value,
+            "start_time": self.start_t,
+            "duration": self.end_t - self.start_t,
+            "cleaned_list": self.cleaned_list,
+            "actions_count": self.actions_count,
+            "cleaned_count": len(self.cleaned_list),
+        }

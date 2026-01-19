@@ -3,9 +3,35 @@ import sqlite3
 import logging
 from io import StringIO
 from pathlib import Path
-from src.session import SessionRecord
+from datetime import datetime
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+@dataclass
+class SessionRecord:
+    session_id: str
+    map_id: str
+    status: str
+    start_time: float
+    duration: float
+    cleaned_list: list[tuple[int, int]]
+    actions_count: int
+    cleaned_count: int
+
+    def __post_init__(self):
+        # NOTE: these formatting operations should be done here. Rather, it would be better to do them when the csv is returned by the SessionRepository.get_history_stream() method. For simplicity, we do them here.
+        self.start_time = self.format_start_time()
+        self.duration = self.format_duration()
+
+    def format_start_time(self) -> str:
+        """Convert start_time to datetime timestamp"""
+        return datetime.fromtimestamp(self.start_time).strftime('%Y-%m-%d %H:%M:%S')
+    
+    def format_duration(self) -> float:
+        """Round duration (s) to the 4 decimal places"""
+        return round(self.duration, 4)
+    
 
 class SessionRepository:
     """
@@ -34,7 +60,8 @@ class SessionRepository:
                     start_time TEXT,
                     duration REAL,
                     num_actions INTEGER,
-                    num_cleaned_tiles INTEGER
+                    num_cleaned_tiles INTEGER,
+                    map_id TEXT
                 )
             """)
 
@@ -43,8 +70,8 @@ class SessionRepository:
     def save_session(self, report: SessionRecord):
         """Saves the report returned by CleaningSession.get_report()."""
         query = """
-            INSERT INTO sessions (session_id, status, start_time, duration, num_actions, num_cleaned_tiles)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO sessions (session_id, status, start_time, duration, num_actions, num_cleaned_tiles, map_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """
 
         with sqlite3.connect(self.path2db, timeout=30) as conn:
@@ -55,6 +82,7 @@ class SessionRepository:
                 report.duration,
                 report.actions_count,
                 report.cleaned_count,
+                report.map_id
             ))
 
         logger.debug('Session report saved to database.')
