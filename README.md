@@ -1,5 +1,10 @@
 # ArtiCleaning Robot Control API
 
+<p align="center">
+    <img src="assets/img/cleaning-robot.png" alt="intro" width=90%/>
+</p>
+
+
 ## 1. Introduction
 
 This toy project is a RESTful application developed for **ArtiCleaning** (invented), designed to remotely control household cleaning robots. The system allows users to define the environment (maps) in which the robots operate, submit cleaning plans (movement sequences), and retrieve historical data of past cleaning sessions.
