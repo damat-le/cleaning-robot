@@ -9,3 +9,6 @@ misc/
 data/
 logs/
 notebooks/
+.coverage
+htmlcov/
+.pytest_cache/
