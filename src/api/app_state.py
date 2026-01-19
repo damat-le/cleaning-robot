@@ -1,7 +1,5 @@
-from dataclasses import dataclass
-from typing import Optional
 import numpy as np
-
+from dataclasses import dataclass
 from src.utils.persistence import SessionRepository
 
 
@@ -14,5 +12,5 @@ class AppState:
     - the current environment map
     - the persistence layer
     """
-    current_map: Optional[np.ndarray] = None
-    session_repo: Optional[SessionRepository] = None
+    current_map:  None | np.ndarray = None
+    db: None | SessionRepository = None

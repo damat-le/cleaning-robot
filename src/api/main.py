@@ -25,7 +25,7 @@ logger.debug("Initializing application...")
 
 # Initialize global application state
 state = AppState()
-state.session_repo = SessionRepository(config.db.path)
+state.db = SessionRepository(config.db.path)
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -75,7 +75,6 @@ def set_map(file: UploadFile = File(...)):
     }
     ```
  
-
     Raises:
         HTTPException(400): If the file extension is not supported or parsing fails.
     """
@@ -137,7 +136,11 @@ def clean(req: CleanRequest):
         )
 
     env = GridEnv(state.current_map)
-    agent = BasicAgent() if req.robot_type == "basic" else PremiumAgent()
+    
+    if req.robot_type == "basic":
+        agent = BasicAgent()
+    elif req.robot_type == "premium":
+        agent = PremiumAgent()
 
     plan = [
         Action(ID=a.direction, reps=a.steps)
@@ -148,13 +151,13 @@ def clean(req: CleanRequest):
         env=env,
         agent=agent,
         plan=plan,
-        start_xy=req.start_rc,
+        start_xy=req.start_pos,
     )
 
     session.run()
 
     report = session.get_report()
-    state.session_repo.save_session(report)
+    state.db.save_session(report)
 
     return CleanResponse(
         status=report.status,
@@ -178,9 +181,14 @@ def history():
     Streams the full database of cleaning sessions as a CSV file download.
     
     **Columns included:**
-    - id, status, start_time, duration, num_actions, num_cleaned_tiles
+    - `id`: session ID 
+    - `status`: session final status
+    - `start_time`: timestamp when session started
+    - `duration`: total session duration in seconds
+    - `num_actions`: number of movement instructions executed during the session
+    - `num_cleaned_tiles`: total number of tiles cleaned during the session
     """
-    csv_stream = state.session_repo.get_history_stream()
+    csv_stream = state.db.get_history_stream()
 
     logger.debug("Session history CSV generated.")
     

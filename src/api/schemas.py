@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
-from typing import List, Tuple, Literal
+from typing import Literal
 
 
 class ActionSchema(BaseModel):
@@ -27,11 +27,11 @@ class CleanRequest(BaseModel):
     """
     Input required to initiate a cleaning session.
     """
-    start_rc: Tuple[int, int] = Field(
+    start_pos: tuple[int, int] = Field(
         ..., 
-        description="Starting coordinates on the map. It is a tuple (row, col) with zero-based indexing. The coordinates are not cartesian (x,y)."
+        description="Starting position on the map. It is a tuple (row, col) with zero-based indexing. The coordinates are not cartesian (x,y)."
     )
-    plan: List[ActionSchema] = Field(
+    plan: list[ActionSchema] = Field(
         ...,    
         description="Cleaning plan as a sequence of movement instructions."
     )
@@ -59,7 +59,7 @@ class CleanResponse(BaseModel):
         ..., 
         description="Final status of the session. 'ERROR' implies a collision or system failure."
     )
-    cleaned_tiles: List[Tuple[int, int]] = Field(
+    cleaned_tiles: list[tuple[int, int]] = Field(
         ..., 
         description="List of (row, col) coordinates of tiles that were successfully cleaned."
     )
