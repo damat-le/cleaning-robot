@@ -45,7 +45,7 @@ class CleanRequest(BaseModel):
     )
     model_config = ConfigDict(json_schema_extra={
         "example": {
-            "map_id": "550e8400-e29b-41d4-a716-446655440000",
+            "map_id": "<paste-your-map-id>",
             "start_pos": [0, 3],
             "robot_type": "basic",
             "plan": [
