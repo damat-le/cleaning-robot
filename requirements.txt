@@ -1,5 +1,11 @@
+# dependencies of the main logic
 numpy
+# dependencies of the API
 pydantic
 fastapi
 uvicorn
 python-multipart
+# dependencies for testing
+pytest
+pytest-cov
+httpx
