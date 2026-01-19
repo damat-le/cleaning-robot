@@ -5,7 +5,7 @@ from io import StringIO
 from pathlib import Path
 from src.session import SessionRecord
 
-logger = logging.getLogger('db')
+logger = logging.getLogger(__name__)
 
 class SessionRepository:
 

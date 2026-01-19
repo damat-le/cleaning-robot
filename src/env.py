@@ -1,5 +1,4 @@
 import numpy as np
-
 from src.core import Env, Obs
 
 class GridEnv(Env):

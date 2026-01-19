@@ -5,7 +5,7 @@ from datetime import datetime
 from dataclasses import dataclass
 from src.core import Env, Agent, Action, CollisionError
 
-logger = logging.getLogger('session')
+logger = logging.getLogger(__name__)
 
 
 class SessionStatus(Enum):

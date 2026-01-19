@@ -2,7 +2,7 @@ import random
 import logging
 from src.core import Obs, Agent, CollisionError
 
-logger = logging.getLogger('agent')
+logger = logging.getLogger(__name__)
 
 
 class BasicAgent(Agent):
