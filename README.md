@@ -10,6 +10,8 @@ The solution addresses the following core requirements:
 *   **Model Variants:** Supporting different robot capabilities, specifically **Basic** (cleans everywhere) and **Premium** (skips already clean tiles to save energy).
 *   **Persistence:** Storing session metrics (duration, tiles cleaned, status) in a relational database and exporting them via CSV.
 
+Read the full assignment description [here](./assets/txt/assignment.md).
+
 ---
 
 ## 2. General Strategy & Design
