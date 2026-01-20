@@ -6,11 +6,12 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 
 from src.core import Action
-from src.env import GridEnv
+from src.env import DirtyGridEnv
 from src.agent import BasicAgent, PremiumAgent
 from src.session import CleaningSession
 from src.utils.log import setup_logger
 from src.utils.map import JsonMapParser, TxtMapParser
+from src.utils.plan import parse_plan
 from src.utils.config import AppConfig
 from src.utils.persistence import SessionRepository, SessionRecord
 from src.api.app_state import AppState
@@ -175,22 +176,19 @@ def clean(
             detail=f"Map ID {req.map_id} not found. Please provide a valid map_id or upload a map via /set-map first."
         )
 
-    env = GridEnv(env_map)
+    env = DirtyGridEnv(env_map)
+    
+    motion_plan = parse_plan(req.plan)
     
     if req.robot_type == "basic":
-        agent = BasicAgent()
+        agent = BasicAgent(motion_plan)
     elif req.robot_type == "premium":
-        agent = PremiumAgent()
-
-    plan = [
-        Action(ID=a.direction, reps=a.steps)
-        for a in req.plan
-    ]
+        agent = PremiumAgent(motion_plan)
 
     session = CleaningSession(
         env=env,
         agent=agent,
-        plan=plan,
+        motion_plan=motion_plan,
         start_xy=req.start_pos,
     )
 

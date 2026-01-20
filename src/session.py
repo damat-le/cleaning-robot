@@ -2,9 +2,7 @@ import uuid
 import logging
 from time import time
 from enum import Enum
-from datetime import datetime
-from dataclasses import dataclass
-from src.core import Env, Agent, Action, CollisionError
+from src.core import  Env, Agent, MoveAction, CleanAction, Action, CollisionError
 
 logger = logging.getLogger(__name__)
 
@@ -22,13 +20,13 @@ class CleaningSession:
             self, 
             env: Env, 
             agent: Agent, 
-            plan: list[Action], 
+            motion_plan: list[MoveAction], 
             start_xy: tuple[int, int]
         ):
 
         self.env = env
         self.agent = agent
-        self.plan = plan
+        self.motion_plan = motion_plan
         self.start_xy = start_xy
 
         # Internal variables
@@ -71,19 +69,17 @@ class CleaningSession:
 
         # initialize environment
         obs = self.env.reset(self.start_xy)
-        r = self.agent.act(obs)
-        self.handle_response(obs.xy, r)
 
         # action-perception loop
-        for action in self.plan:
-            for _ in range(action.reps):
-                obs = self.env.step(action.ID)
-                r = self.agent.act(obs)
-                self.handle_response(obs.xy, r)
+        n = len(self.agent.motion_plan)
+        for _ in range(n):
+            action = self.agent.act(obs)
+            self.handle_response(obs.xy, action)
+            obs = self.env.step(action)
 
-    def handle_response(self, current_xy: tuple[int, int], response: bool) -> None:
+    def handle_response(self, current_xy: tuple[int, int], response: Action) -> None:
         self.actions_count += 1
-        if response:
+        if response.clean == CleanAction.CLEAN:
             self.cleaned_list.append(current_xy)
 
     def get_result(self) -> dict:

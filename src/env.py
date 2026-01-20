@@ -1,5 +1,5 @@
 import numpy as np
-from src.core import Env, Obs
+from src.core import Env, Obs, Action, MoveAction, CleanAction
 
 class GridEnv(Env):
     """
@@ -19,10 +19,11 @@ class GridEnv(Env):
     """
 
     MOVES: dict[str,tuple] = {
-        'N': (-1, 0), #NORTH
-        'S': (1, 0),  #SOUTH
-        'W': (0, -1), #WEST
-        'E': (0, 1)   #EAST
+        MoveAction.NORTH: (-1, 0), #NORTH
+        MoveAction.SOUTH: (1, 0),  #SOUTH
+        MoveAction.WEST: (0, -1),  #WEST
+        MoveAction.EAST: (0, 1),   #EAST
+        MoveAction.STAY: (0, 0)    #STAY
     }
 
     def __init__(self,     
@@ -46,9 +47,9 @@ class GridEnv(Env):
         self.nrow, self.ncol = self.obstacles.shape
 
     @property
-    def action_space(self) -> set[str]:
+    def move_action_space(self) -> MoveAction:
         """Return the action space of the environment."""
-        return set(self.MOVES.keys())
+        return MoveAction
 
     def reset(
             self, 
@@ -75,7 +76,7 @@ class GridEnv(Env):
 
         return self.get_obs()
     
-    def step(self, action: str) -> Obs:
+    def step(self, action: MoveAction) -> Obs:
         """
         Take a step in the environment.
         
@@ -104,8 +105,8 @@ class GridEnv(Env):
     
     def validate_action(self, action: str) -> None:
         """Validate action"""
-        if action not in self.action_space:
-            raise ValueError(f"Action {action} not in action space. Available actions: {self.action_space}.")
+        if action not in self.move_action_space:
+            raise ValueError(f"Action {action} not in action space. Available actions: {self.move_action_space}.")
     
     def sanity_checks(self) -> None:
         if not self.is_in_bounds(*self.start_xy):
@@ -140,5 +141,70 @@ class GridEnv(Env):
         )
 
 
+class DirtyGridEnv(GridEnv):
+    """
+    Dirty Grid Environment
 
+    Extension of the GridEnv where each tile can be either dirty or clean. The agent can clean the tile it is on.
+    """
+    DIRTY: int = 1
+    CLEAN: int = 0
+
+    def __init__(self,     
+        in_map: np.ndarray,
+        FREE: int = 0,
+        OBSTACLE: int = 1,
+    ):
+        """
+        Initialise the environment.
+
+        Parameters
+        ----------
+        in_map: np.ndarray
+            Map of the environment. The map is a numpy ndarray where 0 denotes a free cell (walkable) and 1 denotes a wall cell (non-walkable). 
+        dirt_map: np.ndarray
+            Dirt map of the environment. The map is a numpy ndarray where 1 denotes a dirty cell and 0 denotes a clean cell.
+        """
+        super().__init__(in_map, FREE, OBSTACLE)
+        # Initially, all tiles are dirty
+        self.dirt_map = np.ones_like(in_map) * self.DIRTY  
+
+    def is_dirty(self, row: int, col: int) -> bool:
+        """
+        Check if a tile is dirty.
+        """
+        return self.dirt_map[row, col] == self.DIRTY
     
+    def clean_tile(self, row: int, col: int) -> None:
+        """
+        Clean a tile.
+        """
+        self.dirt_map[row, col] = self.CLEAN
+
+    def get_info(self):
+        info = super().get_info()
+        info.update({
+            'is_dirty': self.is_dirty(*self.current_xy)
+        })
+        return info
+    
+    def reset(self, start_xy):
+        self.dirt_map = np.ones_like(self.obstacles) * self.DIRTY  
+        return super().reset(start_xy)
+    
+    def step(self, action: Action) -> Obs:
+        """
+        Take a step in the environment.
+        
+        Parameters
+        ----------
+        action: Action
+            The action to take (cleaning + movement).
+        """
+
+        # Clean the current tile if required
+        if action.clean == CleanAction.CLEAN:
+            self.clean_tile(*self.current_xy)
+
+        # Move the agent
+        return super().step(action.move)

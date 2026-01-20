@@ -1,6 +1,6 @@
 import random
 import logging
-from src.core import Obs, Agent, CollisionError
+from src.core import Obs, Agent, CollisionError, Action, CleanAction, MoveAction
 
 logger = logging.getLogger(__name__)
 
@@ -8,7 +8,15 @@ logger = logging.getLogger(__name__)
 class BasicAgent(Agent):
     """A basic agent that always cleans the current tile."""
 
-    def act(self, obs: Obs) -> bool:    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+    def policy(self, obs: Obs) -> CleanAction:
+        """Always clean the tile, regardless of observation."""
+        logger.debug(f"Cleaning...")
+        return CleanAction.CLEAN
+
+    def act(self, obs: Obs) -> Action:    
         """
         Execute an action based on the observation.
 
@@ -21,8 +29,8 @@ class BasicAgent(Agent):
 
         Returns
         -------
-        bool
-            True if the tile was cleaned, False otherwise.
+        Action
+            The action to be executed (cleaning and movement).
         """
 
         # Moved to (x,y)
@@ -33,23 +41,32 @@ class BasicAgent(Agent):
             m = 'Collision detected! Robot broken.'
             raise CollisionError(m)
         
-        # Otherwise, clean
-        logger.debug(f"Tile {obs.xy} cleaned.")
-        return True
+        clean_action = self.policy(obs)
+        move_action = self.motion_plan.pop(0)
+
+        return Action(clean=clean_action, move=move_action)
 
 
 class PremiumAgent(Agent):
     """A premium agent that, before cleaning, checks if the current tile is already clean (to save energy), thanks to special sensors."""
 
-    def __init__(self):
-        super().__init__()
-        random.seed(42)  # For reproducibility
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
 
-    def is_clean(self, obs: Obs) -> bool:
-        """Simulate checking if the tile is already clean."""
-        return random.random() < 0.3  # 30% chance the tile is already clean
+    def is_dirty(self, obs: Obs) -> bool:
+        """Check is the current tile is already clean."""
+        return obs.info['is_dirty']
+    
+    def policy(self, obs: Obs) -> CleanAction:
+        """Cleaning policy: clean only if the tile is dirty."""
+        if self.is_dirty(obs):
+            logger.debug(f"Tile {obs.xy} is dirty. Cleaning...")
+            return CleanAction.CLEAN
+        else:
+            logger.debug(f"Tile {obs.xy} is already clean. Skipping...")
+            return CleanAction.SKIP
 
-    def act(self, obs: Obs) -> bool:
+    def act(self, obs: Obs) -> Action:
         """
         Execute an action based on the observation.
 
@@ -74,12 +91,7 @@ class PremiumAgent(Agent):
             m = 'Collision detected! Robot broken.'
             raise CollisionError(m)
         
-        # Check if clean
-        if self.is_clean(obs):
-            m = f"Tile {obs.xy} already clean. Skipping..."
-            logger.debug(m)
-            return False
+        clean_action = self.policy(obs)
+        move_action = self.motion_plan.pop(0)
 
-        #Otherwise, clean
-        logger.debug(f"Tile {obs.xy} cleaned.")
-        return True
+        return Action(clean=clean_action, move=move_action)
