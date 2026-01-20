@@ -117,7 +117,7 @@ class TxtMapParser(MapParser):
         valid_chars = {'o', 'x'}
         for row in self.raw_data:
             if len(row) != row_len:
-                raise ValueError("Invalid Input: Inconsistent row lengths in text map.")
+                raise ValueError("Invalid Input: inconsistent row lengths in text map.")
             for char in row:
                 if char not in valid_chars:
-                    raise ValueError(f"Invalid Input: Unrecognized character '{char}' in text map.")
+                    raise ValueError(f"Invalid Input: unrecognized character '{char}' in text map.")
