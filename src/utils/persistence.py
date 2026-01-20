@@ -20,7 +20,7 @@ class SessionRecord:
     cleaned_count: int
 
     def __post_init__(self):
-        # NOTE: these formatting operations should be done here. Rather, it would be better to do them when the csv is returned by the SessionRepository.get_history_stream() method. For simplicity, we do them here.
+        # NOTE: these formatting operations should NOT be done here. Rather, it would be better to do them when the csv is returned by the SessionRepository.get_history_stream() method. For simplicity, I do them here.
         self.start_time = self.format_start_time()
         self.duration = self.format_duration()
 
