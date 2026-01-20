@@ -1,11 +1,11 @@
 # dependencies of the main logic
-numpy
+numpy==2.2.6
 # dependencies of the API
-pydantic
-fastapi
-uvicorn
-python-multipart
+pydantic==2.12.5
+fastapi==0.128.0
+uvicorn==0.40.0
+python-multipart==0.0.21
 # dependencies for testing
-pytest
-pytest-cov
-httpx
+pytest==9.0.2
+pytest-cov==7.0.0
+httpx==0.28.1
