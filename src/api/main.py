@@ -11,7 +11,7 @@ from src.agent import BasicAgent, PremiumAgent
 from src.session import CleaningSession
 from src.utils.log import setup_logger
 from src.utils.map import JsonMapParser, TxtMapParser
-from src.utils.plan import parse_plan
+from src.api.plan_parser import parse_plan
 from src.utils.config import AppConfig
 from src.utils.persistence import SessionRepository, SessionRecord
 from src.api.app_state import AppState
