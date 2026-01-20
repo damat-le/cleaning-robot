@@ -41,7 +41,7 @@ More specifically, the codebase is organized as follows:
 Key design patterns were utilized to solve specific structural problems:
 
 *   **Strategy Pattern (Polymorphism):**
-    *   *Implementation:* The `Agent` class is defined as an Abstract Base Class (ABC). Concrete implementations, like `BasicAgent` (blind cleaning) and `PremiumAgent` (sensor-based cleaning), implement the `act()` method differently.
+    *   *Implementation:* The `Agent` class is defined as an Abstract Base Class (ABC). Concrete implementations, like `BasicAgent` (blind cleaning) and `PremiumAgent` (sensor-based cleaning), implement different cleaning policies.
     *   *Benefit:* This allows the `CleaningSession` to operate without knowing the specific type of robot it is controlling. New robot models can be added in the future without modifying the action-perception loop.
 
 *   **Factory Method:**
@@ -73,7 +73,56 @@ Despite being a toy application, I tried to anticipate potential concurrency iss
 
 ---
 
-## 3. Project Structure
+## 3. Core Domain Logic
+
+The simulation is built around a standard **Agent-Environment** interaction loop. This logic resides entirely within `src/core.py`, `src/env.py`, and `src/agent.py`.
+
+### 3.1. The Environment (`DirtyGridEnv`)
+The environment models the physical world. It maintains two distinct layers of state:
+1.  **Obstacle Layer (Static):** Defined by the input map. Contains non-walkable tiles (`1`) and walkable tiles (`0`).
+2.  **Dirt Layer (Dynamic):** Tracks the cleanliness of the floor. By default, every tile is initialized as **Dirty**.
+
+The environment exposes a `step(action)` method that:
+*   Updates the robot's position (checking for collisions).
+*   Updates the dirt layer (if a cleaning action is performed).
+*   Returns a new **Observation** (`Obs`), which includes the current coordinates and sensor data (e.g., `is_dirty` flag).
+
+### 3.2. The Composite Action Space
+Unlike simple navigation tasks, this domain requires the robot to make two simultaneous decisions at every time step: the next move (given by the plan) and whether to clean the current tile. Therefore, an `Action` is a composite object consisting of:
+
+*   **MoveAction:** `NORTH`, `SOUTH`, `EAST`, `WEST`, or `STAY`.
+*   **CleanAction:**
+    *   `CLEAN`: removes dirt from the current tile.
+    *   `SKIP`: save resources by skipping cleaning.
+
+### 3.3. Agent Policies
+The `Agent` class is an abstract base class that holds the **Motion Plan** (the sequence of steps parsed from the user's input). However, the decision of *whether to clean or not* is delegated to the `policy()` method, which is implemented differently by each robot model:
+
+#### **Basic Agent**
+The Basic robot has no dirt sensors. It cleans every tile it traverses, even if it visits the same tile twice.
+*   **Policy:** Always returns `CleanAction.CLEAN`, regardless of the observation.
+
+#### **Premium Agent**
+The Premium robot is equipped with dirt sensors. It inspects the `obs.info['is_dirty']` data provided by the environment. It optimizes resource usage: if a path leads the robot over a tile it has already cleaned, it will pass through without incrementing the "cleaned tiles" counter.
+*   **Policy:**
+    *   If `is_dirty == True`: Returns `CleanAction.CLEAN`.
+    *   If `is_dirty == False`: Returns `CleanAction.SKIP`.
+
+### 3.4. The Simulation Loop
+The `CleaningSession` class orchestrates the interaction loop. At each time step, the robot:
+1. observes the current position (and detects eventual collisions)
+2. decides whether to clean based on its policy
+3. fetches the next move from its motion plan
+
+The action (clean current tile + move to the next tile) of the robot is implemented by the envirnoment that:
+1. updates the dirt state of the current tile
+2. updates the robot's position
+
+The same repeats at the next time step, till the end of the plan.
+
+---
+
+## 4. Project Structure
 
 The project is structured to separate configuration, source code, tests, and deployment definitions.
 
@@ -90,6 +139,7 @@ The project is structured to separate configuration, source code, tests, and dep
 │   ├── utils/
 │   │   ├── persistence.py  # SQLite repository and SessionRecord handling
 │   │   ├── map.py          # Map parsing logic (JSON/TXT Factories)
+│   │   ├── plan.py         # Plan parsing and expansion logic
 │   │   ├── log.py          # Logging setup
 │   │   └── config.py       # Configuration loader (Pydantic settings)
 │   ├── agent.py            # Robot logic (Basic vs Premium implementations)
@@ -108,13 +158,13 @@ Note on the logging system: while currently it logs to a file, in a production e
 
 ---
 
-## 4. Technical Details & Usage
+## 5. Technical Details & Usage
 
-### 4.1. Prerequisites
+### 5.1. Prerequisites
 *   **Docker Engine** (for containerized execution)
 *   **Python 3.10+** (only required for local development/testing outside Docker)
 
-### 4.2. Deployment (Docker)
+### 5.2. Deployment (Docker)
 The easiest way to run the application is using the provided Docker container. This ensures all dependencies and environment configurations are handled automatically.
 
 1.  **Build the Image:**
@@ -136,7 +186,7 @@ The easiest way to run the application is using the provided Docker container. T
 
 The API will be accessible at `http://127.0.0.1:8000/docs`.
 
-### 4.3. Local Development
+### 5.3. Local Development
 If you wish to modify the code or run the application without Docker:
 
 1.  **Install Dependencies:**
@@ -153,7 +203,7 @@ If you wish to modify the code or run the application without Docker:
     uvicorn src.api.main:app --reload
     ```
 
-### 4.4. API Documentation
+### 5.4. API Documentation
 FastAPI provides an interactive Swagger UI to explore and test the endpoints.
 Once the app is running, visit:
 
@@ -185,7 +235,7 @@ Once the app is running, visit:
 3.  **Get History (`GET /history`):**
     *   Download a CSV containing metrics for all executed sessions.
 
-### 4.5. Testing
+### 5.5. Testing
 The project includes a test suite located in the `tests/` directory.
 
 To run the tests locally:
