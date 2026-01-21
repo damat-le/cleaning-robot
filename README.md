@@ -134,12 +134,12 @@ The project is structured to separate configuration, source code, tests, and dep
 │   ├── api/
 │   │   ├── main.py         # FastAPI entry point & Endpoint definitions
 │   │   ├── schemas.py      # Pydantic models for Input/Output validation
+│   │   ├── plan_parser.py  # Plan parsing and expansion logic
 │   │   ├── dependencies.py # Dependency injection helpers
 │   │   └── app_state.py    # Global state definition
 │   ├── utils/
 │   │   ├── persistence.py  # SQLite repository and SessionRecord handling
 │   │   ├── map.py          # Map parsing logic (JSON/TXT Factories)
-│   │   ├── plan.py         # Plan parsing and expansion logic
 │   │   ├── log.py          # Logging setup
 │   │   └── config.py       # Configuration loader (Pydantic settings)
 │   ├── agent.py            # Robot logic (Basic vs Premium implementations)
