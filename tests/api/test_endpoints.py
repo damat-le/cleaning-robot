@@ -115,6 +115,7 @@ def test_clean_invalid_map_id(client):
     payload = {
         "map_id": "non-existent-id",
         "start_pos": [0, 0],
+        "robot_type": "basic",
         "plan": [{"direction": "N", "steps": 1}]
     }
     response = client.post("/clean", json=payload)
