@@ -129,6 +129,7 @@ def test_clean_invalid_plan(client, sample_json_map):
     payload = {
         "map_id": map_id,
         "start_pos": [0, 0],
+        "robot_type": "basic",
         "plan": [
             {"direction": "UP", "steps": 1} # Invalid Enum
         ]
@@ -148,6 +149,7 @@ def test_history_endpoint(client, sample_json_map):
     client.post("/clean", json={
         "map_id": map_id,
         "start_pos": [0, 0],
+        "robot_type": "basic",
         "plan": [{"direction": "S", "steps": 1}]
     })
 
