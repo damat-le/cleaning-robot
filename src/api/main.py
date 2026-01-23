@@ -13,9 +13,8 @@ from src.utils.log import setup_logger
 from src.utils.map import JsonMapParser, TxtMapParser
 from src.api.plan_parser import parse_plan
 from src.utils.config import AppConfig
-from src.utils.persistence import SessionRepository, SessionRecord
-from src.api.app_state import AppState
-from src.api.dependencies import get_app_state, get_db
+from src.utils.persistence import SessionRepository, SessionRecord, MapRecord
+from src.api.dependencies import get_db
 from src.api.schemas import CleanRequest, CleanResponse, SetMapResponse
 
 #------------------------------------------------
@@ -37,9 +36,7 @@ async def lifespan(app: FastAPI):
 
     # Attach resources to app.state so dependencies can access them 
     logger.debug("Initializing application...")
-    app.state.app_state = AppState(
-        db=SessionRepository(config.db.path),
-    )
+    app.state.db = SessionRepository(config.db.path)
     logger.debug("Initialization done.")
 
     yield 
@@ -73,7 +70,7 @@ app = FastAPI(
 )
 def set_map(
     file: UploadFile = File(...),
-    state: AppState = Depends(get_app_state)
+    db: SessionRepository = Depends(get_db)
     ) -> SetMapResponse:
     """
     Uploads and parses an input file to set the current environment map.
@@ -111,8 +108,8 @@ def set_map(
     """
     map_id = str(uuid.uuid4())
 
+    # Determine parser based on file extension and parse the map
     suffix = Path(file.filename).suffix.lower()
-
     try:
         if suffix == ".json":
             parser = JsonMapParser.load_from_stream(file.file)
@@ -128,16 +125,17 @@ def set_map(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         # Catch unexpected errors
+        logger.exception(f"Error processing map file: {e}")
         raise HTTPException(status_code=400, detail="Failed to process map file")
 
-    state.maps[map_id] = parsed_map
-
-    logger.debug(f"Map set from file {file.filename}.")
+    # Save the map to the database
+    map_record = MapRecord(map_id, parsed_map)
+    db.save_map(map_record)
 
     return SetMapResponse(
-        map_id=map_id,
-        rows=parsed_map.shape[0],
-        cols=parsed_map.shape[1],
+        map_id=map_record.map_id,
+        rows=map_record.rows,
+        cols=map_record.cols,
         message="Map successfully loaded"
     )
 
@@ -157,7 +155,7 @@ def set_map(
 )
 def clean(
     req: CleanRequest,
-    state: AppState = Depends(get_app_state)
+    db: SessionRepository = Depends(get_db),
     ):
     """
     Execute a cleaning session.
@@ -169,29 +167,33 @@ def clean(
     Additionally, the session details are saved to a SQLite database for future reference.
     """
     try:
-        env_map = state.maps[req.map_id]
+        # Retrieve the map from the database
+        map_record = db.get_map(req.map_id)
     except KeyError:
         raise HTTPException(
             status_code=400, 
             detail=f"Map ID {req.map_id} not found. Please provide a valid map_id or upload a map via /set-map first."
         )
 
-    env = DirtyGridEnv(env_map)
+    # Setup environment
+    env = DirtyGridEnv(map_record.map_np)
     
+    # Parse motion plan
     motion_plan = parse_plan(req.plan)
     
+    # Initialize agent
     if req.robot_type == "basic":
         agent = BasicAgent(motion_plan)
     elif req.robot_type == "premium":
         agent = PremiumAgent(motion_plan)
 
+    # Create and run cleaning session
     session = CleaningSession(
         env=env,
         agent=agent,
         motion_plan=motion_plan,
         start_xy=req.start_pos,
     )
-
     session.run()
 
     # Create a session record and save to DB
@@ -199,10 +201,10 @@ def clean(
     report = session.get_result()
     report = SessionRecord(
         session_id=session_id,
-        map_id=req.map_id,
+        map_id=map_record.map_id,
         **report
     )
-    state.db.save_session(report)
+    db.save_session(report)
 
     return CleanResponse(
         session_id=report.session_id,

@@ -1,12 +1,24 @@
 import csv
+import json
 import sqlite3
 import logging
+import numpy as np
 from io import StringIO
 from pathlib import Path
 from datetime import datetime
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+
+def serialize_map(map_np: np.ndarray) -> str:
+    return json.dumps(map_np.tolist())
+
+
+def deserialize_map(map_str: str) -> np.ndarray:
+    """Assumes the map is already parsed"""
+    return np.array(json.loads(map_str))
+
 
 @dataclass
 class SessionRecord:
@@ -31,7 +43,21 @@ class SessionRecord:
     def format_duration(self) -> float:
         """Round duration (s) to the 4 decimal places"""
         return round(self.duration, 4)
+
+
+class MapRecord:
+
+    def __init__(self, map_id: str, map_np: np.ndarray):
+        self.map_id = map_id
+        self.map_np = map_np
+        self.rows = map_np.shape[0]
+        self.cols = map_np.shape[1]
     
+    @classmethod
+    def from_db(cls, map_id: str, serialized_map: str) -> "MapRecord":
+        map_np = deserialize_map(serialized_map)
+        return cls(map_id, map_np)
+
 
 class SessionRepository:
     """
@@ -65,6 +91,17 @@ class SessionRepository:
                 )
             """)
 
+        # Create the maps table
+        with sqlite3.connect(self.path2db, timeout=30) as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS maps (
+                    map_id TEXT PRIMARY KEY,
+                    rows INTEGER,
+                    cols INTEGER,
+                    array_data TEXT
+                )
+            """)
+
         logger.debug(f'Connected to database at {self.path2db}')
 
     def save_session(self, report: SessionRecord):
@@ -86,6 +123,35 @@ class SessionRepository:
             ))
 
         logger.debug('Session report saved to database.')
+
+    def save_map(self, map_record: MapRecord):
+        """TODO: instead of dict it will receive a map object or a specidic map class for the DB format (a sort of MapRecord)"""
+        query = """
+            INSERT INTO maps (map_id, rows, cols, array_data) VALUES (?,?,?,?)
+        """
+        with sqlite3.connect(self.path2db, timeout=30) as conn:
+            conn.execute(query, (
+                map_record.map_id,
+                map_record.rows,
+                map_record.cols,
+                serialize_map(map_record.map_np)
+            ))
+        logger.debug(f'Map {map_record.map_id} saved to database.')
+
+    def get_map(self, map_id: str) -> MapRecord | None:
+        """TODO: now it returns a serialized map, it is better to return a MapRecord """
+        query = """
+            SELECT array_data FROM maps WHERE map_id = ?
+        """
+        with sqlite3.connect(self.path2db, timeout=30) as conn:
+            cursor = conn.execute(query, (map_id,))
+            row = cursor.fetchone()
+
+        if row is None:
+            raise KeyError(f"Map {map_id} not found.")
+        
+        serialized_map = row[0]
+        return MapRecord.from_db(map_id, serialized_map)
 
     def get_history_stream(self) -> StringIO:
         """Returns a StringIO stream for the CSV writer."""

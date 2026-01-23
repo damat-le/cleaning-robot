@@ -5,9 +5,8 @@ import os
 from pathlib import Path
 from fastapi.testclient import TestClient
 from src.api.main import app
-from src.api.dependencies import get_db, get_app_state
+from src.api.dependencies import get_db
 from src.utils.persistence import SessionRepository
-from src.api.app_state import AppState
 
 @pytest.fixture
 def temp_db_path():
@@ -21,12 +20,7 @@ def mock_repo(temp_db_path):
     return SessionRepository(temp_db_path)
 
 @pytest.fixture
-def test_app_state(mock_repo):
-    return AppState(db=mock_repo)
-
-@pytest.fixture
-def client(test_app_state, mock_repo):
-    app.dependency_overrides[get_app_state] = lambda: test_app_state
+def client(mock_repo):
     app.dependency_overrides[get_db] = lambda: mock_repo
     with TestClient(app) as c:
         yield c
