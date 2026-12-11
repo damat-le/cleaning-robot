@@ -1,4 +1,4 @@
-# ArtiCleaning Robot Control API
+# Cleaning Robot Control API
 
 <p align="center">
     <img src="assets/img/cleaning-robot.png" alt="intro" width=90%/>
@@ -7,7 +7,7 @@
 
 ## 1. Introduction
 
-This toy project is a RESTful application developed for **ArtiCleaning** (invented), designed to remotely control household cleaning robots. The system allows users to define the environment (maps) in which the robots operate, submit cleaning plans (movement sequences), and retrieve historical data of past cleaning sessions.
+This toy project is a RESTful application developed for a fictional cleaning company, designed to remotely control household cleaning robots. The system allows users to define the environment (maps) in which the robots operate, submit cleaning plans (movement sequences), and retrieve historical data of past cleaning sessions.
 
 The solution addresses the following core requirements:
 *   **Environment Management:** Parsing and storing rectangular grid maps from different file formats (JSON, TXT).
@@ -169,19 +169,19 @@ The easiest way to run the application is using the provided Docker container. T
 
 1.  **Build the Image:**
     ```bash
-    docker build -t articleaning-api .
+    docker build -t cleaning-api .
     ```
 
 2.  **Run the Container:**
     Map port 8000 of the container to your host machine.
     ```bash
-    docker run -p 8000:8000 --name cleaning-robot articleaning-api
+    docker run -p 8000:8000 --name cleaning-robot cleaning-api
     ```
 
     *Optional: Persistence*
     By default, the SQLite database is stored inside the container. To persist the database and logs across container restarts, mount a volume:
     ```bash
-    docker run -p 8000:8000 -v $(pwd)/data:/app/data articleaning-api
+    docker run -p 8000:8000 -v $(pwd)/data:/app/data cleaning-api
     ```
 
 The API will be accessible at `http://127.0.0.1:8000/docs`.
